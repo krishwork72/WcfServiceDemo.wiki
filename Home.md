@@ -47,6 +47,48 @@
     2. The BeforeSendReply method is used to manipulate the requested service response.
 
 
+**OR**
+
+1. By configuation of web.config file
+    1. The add the **CustomInspectorBehavior ** inside **<extensions>** section like below- 
+     `<extensions>`
+      `<behaviorExtensions>`
+        `<add name="customInspectorBehavior" type="WcfMessageInterceptor.CustomInspectorBehaviorExtension, WcfMessageInterceptor" />`
+      `</behaviorExtensions>`
+    `</extensions>`
+   2. Then enable the **<customInspectorBehavior>** to support  **serviceBehaviors**  inside **<behaviors>** section like below-
+    `<serviceBehaviors>`
+        `<behavior name="withCustomInspectorBehavior">`
+          `<serviceMetadata httpGetEnabled="true"/>`
+          `<serviceDebug includeExceptionDetailInFaults="true"/>`
+          `<customInspectorBehavior/>`
+        `</behavior>`
+      `</serviceBehaviors>`
+   3. Then configure the **<service>** behavior inside **<services>** section for both protocal(SOPA and HTTP) like below-
+   `<service name="WcfServiceDemo.TestService" behaviorConfiguration="withCustomInspectorBehavior">`
+        `<endpoint name="RESTEndpoint" address="api" binding="webHttpBinding"`
+                  `contract="WcfServiceDemo.ServiceContracts.ITestService" behaviorConfiguration="webBehavior">`
+        `</endpoint>`
+        `<endpoint  name="SOAPEndpoint"  address="soap" binding="basicHttpBinding"`
+                   `contract="WcfServiceDemo.ServiceContracts.ITestService" >`
+        `</endpoint>`
+     `</service>`
+
+2. For excluding the methods from apply service behavior
+
+   1. Add the section in **<Configuration>**  section-
+   `<configSections>`
+    `<section name="excludeCustomServiceBehavior" type="WcfMessageInterceptor.Configurations.ExcludeCustomServiceBehavior, WcfMessageInterceptor"/>`
+   `</configSections>`
+   2. Then Configure exclude service method names in the **<excludeCustomServiceBehavior>** section like below-
+   `<excludeCustomServiceBehavior>`
+    `<excludeSettings>`
+      `<add methodName="DoWork" reason="There is no any reason"  />`
+      `<add methodName="GetData" />`
+    `</excludeSettings>`
+  `</excludeCustomServiceBehavior>`
+
+
 
 
 
