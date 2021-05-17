@@ -1,98 +1,129 @@
 # WCF Webservice Interceptor
 ### There are 4 interceptors in WCF Service.
- 1. Parameter Inspector – To inspect or modify parameter values.
- 2. Message Inspector – To inspect or modify the message itself.
- 3. Message Formatter – To format the message based on the needs.
- 4. Operation Selector – To select a particular operation to be invoked.
+ 1. **Parameter Inspector** – To inspect or modify parameter values.
+ 2. **Message Inspector** – To inspect or modify the message itself.
+ 3. **Message Formatter** – To format the message based on the needs.
+ 4. **Operation Selector** – To select a particular operation to be invoked.
 
 ## We have used Message Inspector-
- 1. The WcfMessageInterceptor separate class library consisting below class –
- 2. The CustomServiceBehaviorAttribute is created by inherit IServiceBehavior and used to configure the WCF service class behaviour.
+ 1. The **MessageInterceptor** separate class library consisting below class –
+ 2. The **CustomServiceBehaviorAttribute** is created by inherit IServiceBehavior and used to configure the WCF service class behavior.
     Below are implemented methods- 
-    1. AddBindingParameters method.
-    2. Validate method.
-    3. ApplyDispatchBehavior method – This is used to configure the message interceptor like below – 
-    4. The serviceHostBase.ChannelDispatchers is a list of channel dispatchers. So we can get each channel dispatcher from it.
-    5. The channel dispatcher. Endpoints are the list of WCF endpoint configured for that service. So we can get each endpoint dispatcher from it.
-    6. The endpointDispatcher.DispatchRuntime.MessageInspectors
-.Add(inspector) is used to add the message inspector instance to the WCF service configured endpoint dispatcher.
-  3. The MessageInspector is created by inherit IDispatchMessageInspector and used to configure the Message inspector. 
+    1. **AddBindingParameters** method.
+    2. **Validate** method.
+    3. **ApplyDispatchBehavior** method – This is used to configure the message interceptor like below – 
+    4. The **serviceHostBase.ChannelDispatchers** is a list of channel dispatchers. So we can get each channel dispatcher from it.
+    5. The channel **dispatcher.Endpoints** are the list of WCF endpoints configured for that service. So we can get each endpoint dispatcher from it.
+    6. The **endpointDispatcher.DispatchRuntime.MessageInspectors.Add(inspector)** is used to add the message inspector instance to the WCF service configured endpoint dispatcher.
+  3. The **MessageInspector** is created by inheriting **IDispatchMessageInspector** and used to configure the Message inspector. 
      Below are implemented methods-
-        1. The AfterReceiveRequest method is used to manipulate the incoming request.
-        2. The BeforeSendReply method is used to manipulate the requested service response.
+        1. The **AfterReceiveRequest** method is used to manipulate the incoming request.
+        2. The **BeforeSendReply** method is used to manipulate the requested service response.
 
-# Creating of NuGet package of the WcfMessageInterceptor separate class library–
+# Web API 2 Interceptor
+ 1. Add the **InterceptorFilterAttribute** class in the folder of the **MessageInterceptor** separate class library.
+ 2. Inherited by **ActionFilterAttribute** and **IActionFilter** and override the below method- 
+    1. The **OnActionExecuting** method is executing before the action of the web API service executes.
+       Inside this method calling base class method like `base.OnActionExecuting(actionContext);`.
+    2. The **OnActionExecuted** method is executing after the action of the web API service execute. 
+       Inside this method calling base class method like `base.OnActionExecuted(actionExecutedContext);`.
+ 3. The **InterceptorFilterAttribute** is used as an attribute of action and controller level and globally by configuring in WebApiConfig.cs class.
+    Example -  `config.Filters.Add(new InterceptorFilterAttribute());`
+             
+
+# Creating of NuGet package of the MessageInterceptor separate class library–
  1. We have created NuGet of it. Below the step to create NuGet –
  2. Download the nuget.exe file and put it inside the root folder of the class library project.
  3. Open CMD of that path and execute the below command – `NuGet spec`
  4. Then you find the file name as project name with extension .nuspect like –
-      WcfMessageInterceptorDemo.nuspec
- 5. Open. nuspect file in edit mode and modified all required filed and add dependency inside metadata section like 
-`<dependencies>`
-		`<dependency id="Newtonsoft.Json" version="13.0.1"/>`
-	`</dependencies>`
+      `MessageInterceptor.nuspec`
+ 5. Open .nuspect file in edit mode and modified all required filed and add dependency inside metadata section-
+>  
+>          <dependencies>
+>  	         <dependency id="Newtonsoft.Json" version="12.0.1"/>
+>          </dependencies>
 
- 6. Save .nuspect file and run again another command on that path – ` Command - nuget pack`
- 8. Now Nuget package created at project root path with the name of Id property of metadata section in .suspect file. Like below – 
-     `WcfMessageInterceptor.1.0.0.nupkg  `
+ 6. Save .nuspect file and run again another command on that path – `Command - NuGet pack`
+ 8. Now, the Nuget package is created at the project root path. With the name of Id property of metadata section in the .suspect file. Like below – 
+     `MessageInterceptor.1.0.0.nupkg`
 
 
-# Uses Of NuGet Packages
+# Uses Of NuGet Packages in WCF service
  1. Add the Nuget package inside the WCF service project.
- 2. And decorate CustomServiceBehavior attribute at service class level. Like below 
-`[CustomServiceBehavior]`
-`public class SampleService: ISampleService`
- 3. Now your WCF service has been ready to track the incoming request and response by the below method that you have implemented in the Message inspector class.
+ 2. And decorate CustomServiceBehavior attribute at service class level. Like below -
+>         
+>           [CustomServiceBehavior]
+>           public class SampleService: ISampleService
+ 3. Now your WCF service has been ready to track the incoming request and response by the below method that you have implemented in the Message 
+    inspector class.
     1. The AfterReceiveRequest method is used to manipulate the incoming request.
     2. The BeforeSendReply method is used to manipulate the requested service response.
 
 
 **OR**
 
-1. By configuation of web.config file
-    1. The add the **CustomInspectorBehavior ** inside **<extensions>** section like below- 
-     `<extensions>`
-      `<behaviorExtensions>`
-        `<add name="customInspectorBehavior" type="WcfMessageInterceptor.CustomInspectorBehaviorExtension, WcfMessageInterceptor" />`
-      `</behaviorExtensions>`
-    `</extensions>`
-   2. Then enable the **<customInspectorBehavior>** to support  **serviceBehaviors**  inside **<behaviors>** section like below-
-    `<serviceBehaviors>`
-        `<behavior name="withCustomInspectorBehavior">`
-          `<serviceMetadata httpGetEnabled="true"/>`
-          `<serviceDebug includeExceptionDetailInFaults="true"/>`
-          `<customInspectorBehavior/>`
-        `</behavior>`
-      `</serviceBehaviors>`
-   3. Then configure the **<service>** behavior inside **<services>** section for both protocal(SOPA and HTTP) like below-
-   `<service name="WcfServiceDemo.TestService" behaviorConfiguration="withCustomInspectorBehavior">`
-        `<endpoint name="RESTEndpoint" address="api" binding="webHttpBinding"`
-                  `contract="WcfServiceDemo.ServiceContracts.ITestService" behaviorConfiguration="webBehavior">`
-        `</endpoint>`
-        `<endpoint  name="SOAPEndpoint"  address="soap" binding="basicHttpBinding"`
-                   `contract="WcfServiceDemo.ServiceContracts.ITestService" >`
-        `</endpoint>`
-     `</service>`
+### By configuation of web.config file
 
-2. For excluding the methods from apply service behavior
+1. The add the **CustomInspectorBehavior** inside **<extensions>** section like below-
+>  
+>       <extensions>
+>         <behaviorExtensions>
+>           <add name="customInspectorBehavior" type="MessageInterceptor.CustomInspectorBehaviorExtension, MessageInterceptor" />
+>         </behaviorExtensions>
+>       </extensions>
+2. Then enable the **<customInspectorBehavior>** to support  **serviceBehaviors**  inside **<behaviors>** section like below-
+
+>        <serviceBehaviors>
+>         <behavior name="withCustomInspectorBehavior">
+>           <serviceMetadata httpGetEnabled="true" />
+>           <serviceDebug includeExceptionDetailInFaults="true" />
+>           <customInspectorBehavior />
+>         </behavior>
+>        </serviceBehaviors>
+3. Then configure the **<service>** behavior inside **<services>** section for both protocal(SOPA and HTTP) like below-
+>    
+>      <services>
+>       <service name="WcfServiceDemo.TestService" behaviorConfiguration="withCustomInspectorBehavior">
+>         <endpoint name="RESTEndpoint" address="api" binding="webHttpBinding" contract="WcfServiceDemo.ServiceContracts.ITestService" behaviorConfiguration="webBehavior">
+>         </endpoint>
+>         <endpoint name="SOAPEndpoint" address="soap" binding="basicHttpBinding" contract="WcfServiceDemo.ServiceContracts.ITestService">
+>         </endpoint>
+>       </service>
+>       <service name="WcfServiceDemo.SampleService" behaviorConfiguration="withCustomInspectorBehavior">
+>         <endpoint name="RESTEndpoint" address="api" binding="webHttpBinding" contract="WcfServiceDemo.ServiceContracts.ISampleService" behaviorConfiguration="webBehavior">
+>         </endpoint>
+>         <endpoint name="SOAPEndpoint" address="soap" binding="basicHttpBinding" contract="WcfServiceDemo.ServiceContracts.ISampleService">
+>         </endpoint>
+>       </service>
+>     </services>
+
+
+# Uses Of NuGet Packages in Web API 2
+1. Add the Nuget package inside the Web API 2 project.
+2. The InterceptorFilter Attribute is uses below- 
+    1. Global level use - 
+       `config.Filters.Add(new InterceptorFilterAttribute());`
+    1. Controller level use -  
+      ` [InterceptorFilter]`
+      `public class EmployeeController: ApiController`
+    2. Action level use -  
+       `[InterceptorFilter]`
+       `public IHttpActionResult GetEmployees()`
+
+# For excluding the methods to execute interceptor from both WCF and Web API services
 
    1. Add the section in **<Configuration>**  section-
-   `<configSections>`
-    `<section name="excludeCustomServiceBehavior" type="WcfMessageInterceptor.Configurations.ExcludeCustomServiceBehavior, WcfMessageInterceptor"/>`
-   `</configSections>`
+>         <configSections>
+>            <section name="excludeCustomServiceBehavior" type="MessageInterceptor.Configurations.ExcludeCustomServiceBehavior, MessageInterceptor" />
+>          </configSections>
    2. Then Configure exclude service method names in the **<excludeCustomServiceBehavior>** section like below-
-   `<excludeCustomServiceBehavior>`
-    `<excludeSettings>`
-      `<add methodName="DoWork" reason="There is no any reason"  />`
-      `<add methodName="GetData" />`
-    `</excludeSettings>`
-  `</excludeCustomServiceBehavior>`
-
-
-
-
-
-
+>          <excludeCustomServiceBehavior>
+>             <excludeSettings>
+>               <add methodName="DoWork" reason="There is no any reason" />
+>               <add methodName="GetData" />
+>               <add methodName="GetEmployeeById" />
+>             </excludeSettings>
+>           </excludeCustomServiceBehavior>
 
 
 
