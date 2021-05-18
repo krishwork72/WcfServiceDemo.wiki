@@ -1,11 +1,15 @@
-# WCF Webservice Interceptor
+# Service Interceptor
+The Services enable an application to intercept request messages so that you can add custom logic to an operation. You can use this custom logic to validate data in incoming messages.
+
+
+## WCF Webservice Interceptor
 ### There are 4 interceptors in WCF Service.
  1. **Parameter Inspector** – To inspect or modify parameter values.
  2. **Message Inspector** – To inspect or modify the message itself.
  3. **Message Formatter** – To format the message based on the needs.
  4. **Operation Selector** – To select a particular operation to be invoked.
 
-## We have used Message Inspector-
+### We have used Message Inspector-
  1. The **MessageInterceptor** separate class library consisting below class –
  2. The **CustomServiceBehaviorAttribute** is created by inherit IServiceBehavior and used to configure the WCF service class behavior.
     Below are implemented methods- 
@@ -20,18 +24,18 @@
         1. The **AfterReceiveRequest** method is used to manipulate the incoming request.
         2. The **BeforeSendReply** method is used to manipulate the requested service response.
 
-# Web API 2 Interceptor
- 1. Add the **InterceptorFilterAttribute** class in the folder of the **MessageInterceptor** separate class library.
+### Web API 2 Interceptor
+ 1. Add the **ServiceInterceptorAttribute** class in the folder of the **MessageInterceptor** separate class library.
  2. Inherited by **ActionFilterAttribute** and **IActionFilter** and override the below method- 
     1. The **OnActionExecuting** method is executing before the action of the web API service executes.
        Inside this method calling base class method like `base.OnActionExecuting(actionContext);`.
     2. The **OnActionExecuted** method is executing after the action of the web API service execute. 
        Inside this method calling base class method like `base.OnActionExecuted(actionExecutedContext);`.
- 3. The **InterceptorFilterAttribute** is used as an attribute of action and controller level and globally by configuring in WebApiConfig.cs class.
-    Example -  `config.Filters.Add(new InterceptorFilterAttribute());`
+ 3. The **ServiceInterceptorAttribute** is used as an attribute of action and controller level and globally by configuring in WebApiConfig.cs class.
+    Example -  `config.Filters.Add(new ServiceInterceptorAttribute());`
              
 
-# Creating of NuGet package of the MessageInterceptor separate class library–
+### Creating of NuGet package of the MessageInterceptor separate class library–
  1. We have created NuGet of it. Below the step to create NuGet –
  2. Download the nuget.exe file and put it inside the root folder of the class library project.
  3. Open CMD of that path and execute the below command – `NuGet spec`
@@ -48,7 +52,7 @@
      `MessageInterceptor.1.0.0.nupkg`
 
 
-# Uses Of NuGet Packages in WCF service
+### Uses Of NuGet Packages in WCF service
  1. Add the Nuget package inside the WCF service project.
  2. And decorate CustomServiceBehavior attribute at service class level. Like below -
 >         
@@ -62,7 +66,7 @@
 
 **OR**
 
-### By configuation of web.config file
+By the configuration of the web.config file
 
 1. The add the **CustomInspectorBehavior** inside **<extensions>** section like below-
 >  
@@ -98,7 +102,7 @@
 >     </services>
 
 
-# Uses Of NuGet Packages in Web API 2
+### Uses Of NuGet Packages in Web API 2
 1. Add the Nuget package inside the Web API 2 project.
 2. The InterceptorFilter Attribute is uses below- 
     1. Global level use - 
@@ -110,7 +114,7 @@
        `[InterceptorFilter]`
        `public IHttpActionResult GetEmployees()`
 
-# For excluding the methods to execute interceptor from both WCF and Web API services
+### For excluding the methods to execute interceptor from both WCF and Web API services
 
    1. Add the section in **<Configuration>**  section-
 >         <configSections>
@@ -124,6 +128,38 @@
 >               <add methodName="GetEmployeeById" />
 >             </excludeSettings>
 >           </excludeCustomServiceBehavior>
+
+## DotNet Core Service Interceptor
+### MessageInterceptor.Core class library
+1. Created the **MessageInterceptor.Core** separate class library of DotNet.Core
+2. Add the **ServiceInterceptorAttribute** class by inheriting **Attribute, IActionFilter** and override the below method-
+   1. The **OnActionExecuting** method is executing before the action of the web API service executes.
+   2. The **OnActionExecuted** method is executing after the action of the web API service execute. 
+3. The **ServiceInterceptorAttribute** is used as an attribute of action and controller level and globally by configuring in Startup.cs class.
+>
+>            services.AddControllers(option =>
+>             {
+>                 option.Filters.Add<ServiceInterceptorAttribute>();
+>             });
+
+### For NuGet package 
+1. By Check the `Generate NuGet package on build` checkbox inside the packages section of project properties. It will automatically create NuGet packages inside the bin folder of the project.
+
+
+### For excluding the methods to execute interceptor for DotNet.Core service
+1. Add the ExcludeSettings section in the appsetting.json file in dotnet.core application.
+>  
+>  "ExcludeSettings": [
+>     {
+>       "ActionName": "GetEmployeeById",
+>       "Reason": "There is no reason"
+>     }
+>   ] 
+2. Add below line in startup.cs file inside ConfigureServices method - 
+>   services.Configure<List<ExcludeSetting>>(options => Configuration.GetSection("ExcludeSettings").Bind(options));
+
+
+
 
 
 
