@@ -48,7 +48,7 @@ The Services enable an application to intercept request messages so that you can
 >          </dependencies>
 
  6. Save .nuspect file and run again another command on that path – `Command - NuGet pack`
- 8. Now, the Nuget package is created at the project root path. With the name of Id property of metadata section in the .suspect file. Like below – 
+ 8. Now, the Nuget package is created at the project root path. With the name of the Id property of the metadata section in the .suspect file. Like below – 
      `MessageInterceptor.1.0.0.nupkg`
 
 
@@ -101,6 +101,33 @@ By the configuration of the web.config file
 >       </service>
 >     </services>
 
+### For excluding the methods to execute interceptor from  WCF servies
+
+   1. Create the CheckInterceptor class and inherit by ICheckWcfInterceptor that has been implemented in the NuGet package-
+>     Interface -- 
+>     public interface ICheckWcfInterceptor
+>     {
+>         bool DoIntercept(List<HeaderModel> headers, MessageBuffer messageBuffer);
+>         
+>     }
+>     // Implementation of above interface in WCF service-
+>     public class CheckInterceptor : ICheckWcfInterceptor
+>     {
+>         public bool DoIntercept(List<HeaderModel> headers, MessageBuffer messageBuffer)
+>         {
+>             //Payload of WCF service
+>             var message = messageBuffer.CreateMessage();
+>             if (message.IsEmpty)
+>             {
+>                 //do logic here
+>             }
+>             return true;
+>         }
+>     }
+   2. Then, Add the AppSetting CheckInterceptType(its fiixed) key and value is class info (class name with namespace) with assembly name with comma separat-
+>         <add key="CheckInterceptType" value="WcfServiceDemo.CheckInterceptor, WcfServiceDemo.dll" />
+>         // WcfServiceDemo is namespace of CheckInterceptor
+>         // WcfServiceDemo.dll is assembly name
 
 ### Uses Of NuGet Packages in Web API 2
 1. Add the Nuget package inside the Web API 2 project.
@@ -114,20 +141,31 @@ By the configuration of the web.config file
        `[InterceptorFilter]`
        `public IHttpActionResult GetEmployees()`
 
-### For excluding the methods to execute interceptor from both WCF and Web API services
+### For excluding the methods to execute interceptor from Web API 2 services
 
-   1. Add the section in **<Configuration>**  section-
->         <configSections>
->            <section name="excludeCustomServiceBehavior" type="MessageInterceptor.Configurations.ExcludeCustomServiceBehavior, MessageInterceptor" />
->          </configSections>
-   2. Then Configure exclude service method names in the **<excludeCustomServiceBehavior>** section like below-
->          <excludeCustomServiceBehavior>
->             <excludeSettings>
->               <add methodName="DoWork" reason="There is no any reason" />
->               <add methodName="GetData" />
->               <add methodName="GetEmployeeById" />
->             </excludeSettings>
->           </excludeCustomServiceBehavior>
+   1. Create the CheckInterceptor class and inherit by ICheckWcfInterceptor that has been implemented in the NuGet package-
+>     Interface -- 
+>     public interface ICheckApiInterceptor
+>     {
+>         bool DoIntercept(List<HeaderModel> headers, string payload);
+>     }
+>     // Implementation of above interface in WCF service-
+>     public class CheckInterceptor : ICheckApiInterceptor
+>     {
+>         public bool DoIntercept(List<HeaderModel> headers, string payload)
+>         {
+>             //in case of get action, payoad will empty 
+>             if (string.IsNullOrEmpty(payload))
+>             {
+>                 //do logic here
+>             }
+>             return true;
+>         }
+>     }
+   2. Then, Add the AppSetting CheckInterceptType(its fiixed) key and value is class info (class name with namespace) with assembly name with comma separate in Web.config file-
+>         <add key="CheckInterceptType" value="WebAPIDemo.Services.CheckInterceptor, WebAPIDemo.dll" />
+>         // WebAPIDemo.Services is namespace of CheckInterceptor 
+>         // WebAPIDemo.dll is assembly name
 
 ## DotNet Core Service Interceptor
 ### MessageInterceptor.Core class library
@@ -147,16 +185,31 @@ By the configuration of the web.config file
 
 
 ### For excluding the methods to execute interceptor for DotNet.Core service
-1. Add the ExcludeSettings section in the appsetting.json file in dotnet.core application.
->  
->  "ExcludeSettings": [
+1. Create the **CheckInterceptor **class and inherit by **ICheckInterceptor** that has been implemented in the NuGet package-
+>     Interface -- 
+>     public interface ICheckInterceptor
 >     {
->       "ActionName": "GetEmployeeById",
->       "Reason": "There is no reason"
+>         public bool DoIntercept(List<HeaderModel> headers, string payload);
 >     }
->   ] 
-2. Add below line in startup.cs file inside ConfigureServices method - 
->   services.Configure<List<ExcludeSetting>>(options => Configuration.GetSection("ExcludeSettings").Bind(options));
+>     // Implementation of above interface in DotNet.Core service-
+>     public bool DoIntercept(List<HeaderModel> headers, string payload)
+>     {
+>       if (string.IsNullOrEmpty(payload))
+>       {
+>                 //logic here
+>        }
+>             return true;
+>     }
+2. Add the AssemblyInfo section in the appsetting.json file in dotnet.core application.
+>  
+>  "AssemblyInfo": {
+>     "AssemblyName": "WebAPIDemo.Core.dll",
+>     "ClassInfo": "WebAPIDemo.Core.Services.CheckInterceptor"
+>   }
+>   // WebAPIDemo.Core.Services is namespace of CheckInterceptor 
+>   // WebAPIDemo.Core.dll is assembly name
+3. Add below line in startup.cs file inside ConfigureServices method - 
+>   services.Configure<AssemblyInfo>(options => Configuration.GetSection("AssemblyInfo").Bind(options));
 
 
 
